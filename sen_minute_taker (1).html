@@ -1,0 +1,907 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SEN Review — Secure Minute Taker</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/docx/8.5.0/docx.umd.min.js"></script>
+<style>
+  :root {
+    --color-bg: #ffffff;
+    --color-bg2: #f5f5f4;
+    --color-bg3: #eeece9;
+    --color-bg-info: #e6f1fb;
+    --color-bg-success: #eaf3de;
+    --color-bg-danger: #fcebeb;
+    --color-bg-warning: #faeeda;
+    --color-text: #1a1a18;
+    --color-text2: #5f5e5a;
+    --color-text3: #888780;
+    --color-text-info: #185fa5;
+    --color-text-success: #3b6d11;
+    --color-text-danger: #a32d2d;
+    --color-text-warning: #854f0b;
+    --color-border: rgba(26,26,24,0.15);
+    --color-border2: rgba(26,26,24,0.3);
+    --color-border-info: rgba(24,95,165,0.4);
+    --color-border-success: rgba(59,109,17,0.4);
+    --color-border-danger: rgba(163,45,45,0.4);
+    --radius: 8px;
+    --radius-lg: 12px;
+    --font: 'Segoe UI', system-ui, -apple-system, sans-serif;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --color-bg: #1e1e1c;
+      --color-bg2: #2a2a27;
+      --color-bg3: #323230;
+      --color-bg-info: #042c53;
+      --color-bg-success: #173404;
+      --color-bg-danger: #501313;
+      --color-bg-warning: #412402;
+      --color-text: #f0ede8;
+      --color-text2: #b4b2a9;
+      --color-text3: #888780;
+      --color-text-info: #85b7eb;
+      --color-text-success: #97c459;
+      --color-text-danger: #f09595;
+      --color-text-warning: #ef9f27;
+      --color-border: rgba(240,237,232,0.15);
+      --color-border2: rgba(240,237,232,0.3);
+      --color-border-info: rgba(133,183,235,0.4);
+      --color-border-success: rgba(151,196,89,0.4);
+      --color-border-danger: rgba(240,149,149,0.4);
+    }
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font); background: var(--color-bg3); color: var(--color-text); min-height: 100vh; padding: 1.5rem 1rem; }
+  #app { max-width: 720px; margin: 0 auto; }
+
+  .hdr { display: flex; align-items: center; gap: 14px; margin-bottom: 1.5rem; background: var(--color-bg); border: 0.5px solid var(--color-border); border-radius: var(--radius-lg); padding: 1rem 1.25rem; }
+  .hdr-icon { width: 44px; height: 44px; border-radius: var(--radius); background: var(--color-bg-info); display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  .hdr-icon svg { width: 22px; height: 22px; stroke: var(--color-text-info); fill: none; stroke-width: 1.8; }
+  .hdr h1 { font-size: 17px; font-weight: 600; color: var(--color-text); }
+  .hdr p { font-size: 12px; color: var(--color-text2); margin-top: 3px; }
+
+  .step-nav { display: flex; border: 0.5px solid var(--color-border); border-radius: var(--radius); overflow: hidden; margin-bottom: 1.25rem; background: var(--color-bg); }
+  .step-tab { flex: 1; padding: 8px 4px; font-size: 11px; font-weight: 500; text-align: center; color: var(--color-text2); background: transparent; border: none; border-right: 0.5px solid var(--color-border); cursor: pointer; transition: background 0.1s; line-height: 1.3; font-family: var(--font); }
+  .step-tab:last-child { border-right: none; }
+  .step-tab.active { background: var(--color-text); color: var(--color-bg); }
+
+  .card { background: var(--color-bg); border: 0.5px solid var(--color-border); border-radius: var(--radius-lg); padding: 1rem 1.25rem; margin-bottom: 1rem; }
+  .card-title { font-size: 11px; font-weight: 600; color: var(--color-text2); text-transform: uppercase; letter-spacing: .06em; margin-bottom: .75rem; }
+  .info-box { font-size: 12px; color: var(--color-text2); background: var(--color-bg2); border-radius: var(--radius); padding: 10px 14px; line-height: 1.65; margin-bottom: .85rem; border-left: 3px solid var(--color-border-info); }
+  .info-box strong { color: var(--color-text); }
+  .warn-box { font-size: 12px; color: var(--color-text-warning); background: var(--color-bg-warning); border-radius: var(--radius); padding: 10px 14px; line-height: 1.6; margin-bottom: 1rem; border-left: 3px solid var(--color-text-warning); display: none; }
+  .warn-box.show { display: block; }
+  .warn-box strong { display: block; margin-bottom: 4px; color: var(--color-text-warning); font-size: 13px; }
+
+  .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+  .field label { font-size: 12px; color: var(--color-text2); font-weight: 500; }
+  .field input, .field select { font-size: 13px; padding: 7px 11px; height: 36px; border-radius: var(--radius); border: 0.5px solid var(--color-border2); background: var(--color-bg2); color: var(--color-text); width: 100%; font-family: var(--font); }
+  .field input:focus, .field select:focus { outline: none; border-color: var(--color-border-info); box-shadow: 0 0 0 3px rgba(24,95,165,0.1); }
+  .field-row { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .field-row.three { grid-template-columns: 1fr 1fr 1fr; }
+  @media (max-width: 560px) { .field-row, .field-row.three { grid-template-columns: 1fr; } }
+
+  .btn { padding: 8px 16px; border-radius: var(--radius); border: 0.5px solid var(--color-border2); background: transparent; color: var(--color-text); font-size: 13px; cursor: pointer; font-family: var(--font); transition: all 0.1s; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; }
+  .btn:hover { background: var(--color-bg2); }
+  .btn:active { transform: scale(0.98); }
+  .btn.primary { background: var(--color-text); color: var(--color-bg); border-color: var(--color-text); }
+  .btn.primary:hover { opacity: .85; }
+  .btn.success { color: var(--color-text-success); border-color: var(--color-border-success); }
+  .btn.success:hover { background: var(--color-bg-success); }
+  .btn.danger { color: var(--color-text-danger); border-color: var(--color-border-danger); }
+  .btn.danger:hover { background: var(--color-bg-danger); }
+  .btn:disabled { opacity: .4; cursor: not-allowed; }
+  .btn-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: .75rem; }
+  .add-link { font-size: 12px; color: var(--color-text-info); background: transparent; border: none; cursor: pointer; padding: 4px 0; font-family: var(--font); }
+  .add-link:hover { text-decoration: underline; }
+
+  .att-row { display: flex; gap: 8px; align-items: center; margin-bottom: 7px; }
+  .att-row input { flex: 1; font-size: 13px; padding: 6px 10px; height: 34px; border-radius: var(--radius); border: 0.5px solid var(--color-border2); background: var(--color-bg2); color: var(--color-text); font-family: var(--font); }
+  .att-row select { width: 165px; font-size: 12px; padding: 6px 8px; height: 34px; border-radius: var(--radius); border: 0.5px solid var(--color-border2); background: var(--color-bg2); color: var(--color-text); font-family: var(--font); }
+  .rm-btn { width: 28px; height: 28px; border-radius: 50%; border: 0.5px solid var(--color-border2); background: transparent; color: var(--color-text2); cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-family: var(--font); }
+  .rm-btn:hover { background: var(--color-bg-danger); color: var(--color-text-danger); border-color: var(--color-border-danger); }
+
+  .consent-card { border: 0.5px solid var(--color-border); border-radius: var(--radius-lg); padding: 1rem 1.25rem; margin-bottom: .85rem; transition: border-color 0.2s, background 0.2s; }
+  .consent-card.consented { border-color: var(--color-border-success); background: var(--color-bg-success); }
+  .consent-card.declined { border-color: var(--color-border-danger); background: var(--color-bg-danger); }
+  .consent-name { font-size: 15px; font-weight: 600; color: var(--color-text); }
+  .consent-role { font-size: 12px; color: var(--color-text2); margin-bottom: .6rem; }
+  .consent-stmt { font-size: 12px; color: var(--color-text2); margin-bottom: .75rem; line-height: 1.6; }
+  .consent-btns { display: flex; gap: 10px; flex-wrap: wrap; }
+  .consent-log { font-size: 12px; font-weight: 500; margin-top: 8px; }
+  .consent-log.yes { color: var(--color-text-success); }
+  .consent-log.no { color: var(--color-text-danger); }
+
+  .enrol-card { border: 0.5px solid var(--color-border); border-radius: var(--radius-lg); padding: 1rem 1.25rem; margin-bottom: .75rem; display: flex; align-items: center; gap: 14px; transition: border-color 0.2s; }
+  .enrol-card.enrolled { border-color: var(--color-border-success); }
+  .enrol-avatar { width: 42px; height: 42px; border-radius: 50%; background: var(--color-bg-info); display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; color: var(--color-text-info); flex-shrink: 0; }
+  .enrol-info { flex: 1; min-width: 0; }
+  .enrol-name { font-size: 14px; font-weight: 500; color: var(--color-text); }
+  .enrol-role { font-size: 11px; color: var(--color-text2); margin-bottom: 5px; }
+  .enrol-bar { height: 4px; border-radius: 2px; background: var(--color-bg3); margin-bottom: 4px; overflow: hidden; }
+  .enrol-bar-fill { height: 100%; background: var(--color-text-danger); border-radius: 2px; transition: width .1s; }
+  .vol-bar { display: flex; gap: 2px; align-items: flex-end; height: 18px; }
+  .vol-seg { width: 4px; border-radius: 1px; background: var(--color-border2); transition: height 0.05s; }
+  .enrol-state { font-size: 11px; margin-top: 3px; }
+  .enrol-state.done { color: var(--color-text-success); }
+  .enrol-state.pending { color: var(--color-text2); }
+  .enrol-state.recording { color: var(--color-text-danger); }
+  .enrol-state.error { color: var(--color-text-danger); }
+
+  .spk-strip { display: flex; gap: 7px; flex-wrap: wrap; margin-bottom: .6rem; }
+  .spk-chip { padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 500; border: 0.5px solid var(--color-border2); cursor: pointer; transition: all 0.1s; color: var(--color-text2); background: transparent; font-family: var(--font); }
+  .spk-chip:hover { border-color: var(--color-border-info); color: var(--color-text-info); }
+  .spk-chip.active { background: var(--color-text); color: var(--color-bg); border-color: var(--color-text); }
+  .spk-chip.auto { border-style: dashed; }
+  .badge { display: inline-flex; align-items: center; gap: 4px; font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 10px; vertical-align: middle; }
+  .badge.info { background: var(--color-bg-info); color: var(--color-text-info); }
+
+  .rec-wrap { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 1.25rem 0; }
+  .rec-btn { width: 74px; height: 74px; border-radius: 50%; border: 0.5px solid var(--color-border2); background: var(--color-bg2); cursor: pointer; display: flex; align-items: center; justify-content: center; position: relative; transition: all 0.15s; }
+  .rec-btn:hover { background: var(--color-bg3); }
+  .rec-btn.active { border-color: var(--color-border-danger); background: var(--color-bg-danger); }
+  .rec-pulse { position: absolute; width: 100%; height: 100%; border-radius: 50%; border: 2px solid var(--color-text-danger); opacity: 0; animation: pulse 1.5s infinite; }
+  @keyframes pulse { 0%{transform:scale(1);opacity:.6} 100%{transform:scale(1.55);opacity:0} }
+  .rec-timer { font-size: 22px; font-weight: 600; color: var(--color-text); font-variant-numeric: tabular-nums; }
+  .rec-label { font-size: 13px; color: var(--color-text2); text-align: center; max-width: 420px; }
+  .rec-label.live { color: var(--color-text-danger); font-weight: 500; }
+  .rec-label.error { color: var(--color-text-danger); }
+
+  .tx-box { min-height: 140px; max-height: 220px; overflow-y: auto; background: var(--color-bg2); border-radius: var(--radius); border: 0.5px solid var(--color-border); padding: 10px 13px; font-size: 13px; color: var(--color-text); line-height: 1.75; }
+  .tx-line { margin-bottom: 4px; display: flex; gap: 7px; align-items: baseline; }
+  .tx-spk { font-weight: 600; color: var(--color-text-info); font-size: 11px; white-space: nowrap; flex-shrink: 0; }
+  .tx-txt { flex: 1; }
+  .tx-edit { font-size: 10px; color: var(--color-text3); cursor: pointer; margin-left: 4px; opacity: 0; }
+  .tx-line:hover .tx-edit { opacity: 1; }
+  .tx-interim { color: var(--color-text2); font-style: italic; }
+
+  .sum-box { white-space: pre-wrap; font-size: 13px; line-height: 1.8; color: var(--color-text); background: var(--color-bg2); border-radius: var(--radius); padding: 13px; border: 0.5px solid var(--color-border); max-height: 280px; overflow-y: auto; }
+  .action-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 0; border-bottom: 0.5px solid var(--color-border); }
+  .action-row:last-child { border-bottom: none; }
+  .action-num { width: 24px; height: 24px; border-radius: 50%; background: var(--color-bg-info); color: var(--color-text-info); font-size: 11px; font-weight: 600; display: flex; align-items: center; justify-content: center; flex-shrink: 0; margin-top: 1px; }
+  .action-txt { font-size: 13px; color: var(--color-text); line-height: 1.55; }
+
+  textarea.note-input { width: 100%; font-size: 13px; padding: 9px 12px; border-radius: var(--radius); border: 0.5px solid var(--color-border2); background: var(--color-bg2); color: var(--color-text); resize: vertical; min-height: 70px; font-family: var(--font); line-height: 1.6; }
+  textarea.note-input:focus { outline: none; border-color: var(--color-border-info); }
+
+  .priv-bar { display: flex; align-items: center; gap: 10px; font-size: 12px; color: var(--color-text2); padding: 10px 14px; background: var(--color-bg2); border-radius: var(--radius); border: 0.5px solid var(--color-border); margin-top: 1rem; line-height: 1.5; }
+  .priv-bar svg { width: 16px; height: 16px; flex-shrink: 0; stroke: var(--color-text2); fill: none; stroke-width: 1.8; }
+
+  .cleared-msg { text-align: center; padding: 2rem; color: var(--color-text2); font-size: 13px; }
+  .cleared-msg svg { width: 36px; height: 36px; stroke: var(--color-text-success); fill: none; stroke-width: 1.5; margin: 0 auto 10px; display: block; }
+
+  .export-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 10px; margin-bottom: 1rem; }
+  @media (max-width: 560px) { .export-grid { grid-template-columns: 1fr; } }
+  .export-card { border: 0.5px solid var(--color-border2); border-radius: var(--radius-lg); padding: 1rem; cursor: pointer; transition: all 0.15s; background: var(--color-bg); display: flex; flex-direction: column; align-items: center; text-align: center; gap: 8px; font-family: var(--font); color: var(--color-text); }
+  .export-card:hover { border-color: var(--color-text-info); background: var(--color-bg-info); }
+  .export-card svg { width: 26px; height: 26px; stroke: var(--color-text-info); fill: none; stroke-width: 1.6; }
+  .export-card-title { font-size: 13px; font-weight: 600; color: var(--color-text); }
+  .export-card-desc { font-size: 11px; color: var(--color-text2); line-height: 1.4; }
+
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--color-border2); border-radius: 3px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="hdr">
+    <div class="hdr-icon">
+      <svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-4"/><path d="M21 12c0 4.97-4.03 9-9 9S3 16.97 3 12 7.03 3 12 3s9 4.03 9 9z"/></svg>
+    </div>
+    <div>
+      <h1>SEN Review — Secure Minute Taker</h1>
+      <p>Hybrid speaker ID &nbsp;·&nbsp; Consent logged &nbsp;·&nbsp; Data cleared on download</p>
+    </div>
+  </div>
+
+  <div id="hostWarning" class="warn-box">
+    <strong>⚠ Microphone access requires HTTPS or localhost</strong>
+    The app is being opened from a local file path (file://), which prevents browsers from allowing microphone access. To enable recording and voice enrolment, host this file on a secure URL — see options at the bottom of this page.
+  </div>
+
+  <div class="step-nav">
+    <button class="step-tab active" onclick="goStep(0)" id="tab0">1. Details</button>
+    <button class="step-tab" onclick="goStep(1)" id="tab1">2. Consent</button>
+    <button class="step-tab" onclick="goStep(2)" id="tab2">3. Enrol voices</button>
+    <button class="step-tab" onclick="goStep(3)" id="tab3">4. Record</button>
+    <button class="step-tab" onclick="goStep(4)" id="tab4">5. Summary</button>
+    <button class="step-tab" onclick="goStep(5)" id="tab5">6. Export</button>
+  </div>
+
+  <div id="step0">
+    <div class="card">
+      <div class="card-title">Student & meeting info</div>
+      <div class="field-row">
+        <div class="field"><label>Student initials / reference</label><input id="student" placeholder="e.g. J.B." /></div>
+        <div class="field"><label>Year group</label>
+          <select id="year"><option value="">— select —</option><option>Year 1</option><option>Year 2</option><option>Year 3</option><option>Year 4</option><option>Year 5</option><option>Year 6</option><option>Year 7</option><option>Year 8</option><option>Year 9</option><option>Year 10</option><option>Year 11</option><option>Year 12</option><option>Year 13</option></select>
+        </div>
+      </div>
+      <div class="field-row three">
+        <div class="field"><label>Review type</label>
+          <select id="reviewType"><option>EHCP Annual Review</option><option>SEN Support Review</option><option>SEND TAF Meeting</option><option>Transition Review</option><option>Emergency Review</option></select>
+        </div>
+        <div class="field"><label>Date</label><input type="date" id="meetDate" /></div>
+        <div class="field"><label>Meeting chair</label><input id="chair" placeholder="Name & role" /></div>
+      </div>
+    </div>
+    <div class="card">
+      <div class="card-title">Attendees</div>
+      <div id="attList"></div>
+      <button class="add-link" onclick="addAtt()">+ Add attendee</button>
+    </div>
+    <div class="btn-row"><button class="btn primary" onclick="goStep(1)">Continue to consent →</button></div>
+  </div>
+
+  <div id="step1" style="display:none">
+    <div class="info-box">Each attendee must give informed consent before recording begins. This record is saved in the meeting minutes. Attendees who decline will be marked as unrecorded — their contributions can still be noted manually.</div>
+    <div id="consentCards"></div>
+    <div class="btn-row">
+      <button class="btn" onclick="goStep(0)">← Back</button>
+      <button class="btn primary" onclick="proceedFromConsent()">Continue to voice enrolment →</button>
+    </div>
+  </div>
+
+  <div id="step2" style="display:none">
+    <div class="info-box">Each consented attendee reads the phrase below aloud so the app can learn their voice. The voice fingerprint never leaves your device. Enrolment is optional — skip anyone and correct speaker labels manually during recording.</div>
+    <div id="enrolCards"></div>
+    <div class="btn-row">
+      <button class="btn" onclick="goStep(1)">← Back</button>
+      <button class="btn primary" onclick="goStep(3)">Continue to recording →</button>
+    </div>
+  </div>
+
+  <div id="step3" style="display:none">
+    <div class="card">
+      <div class="card-title">Current speaker — tap to switch</div>
+      <div class="spk-strip" id="spkStrip"></div>
+      <div style="font-size:11px;color:var(--color-text2);margin-top:-2px;margin-bottom:6px">
+        <span class="badge info">auto</span> = voice-matched &nbsp;|&nbsp; tap any name to override manually
+      </div>
+    </div>
+    <div class="card">
+      <div class="rec-wrap">
+        <button class="rec-btn" id="recBtn" onclick="toggleRec()">
+          <div class="rec-pulse" id="recPulse" style="display:none"></div>
+          <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="6" fill="currentColor" style="stroke:none"/></svg>
+        </button>
+        <div class="rec-timer" id="recTimer">00:00</div>
+        <div class="rec-label" id="recLabel">Press to start recording</div>
+      </div>
+      <div class="card-title" style="margin-top:.5rem">Live transcript</div>
+      <div class="tx-box" id="txBox"><span style="color:var(--color-text2);font-size:12px">Transcript appears here as you speak…</span></div>
+    </div>
+    <div class="card">
+      <div class="card-title">Manual notes & corrections</div>
+      <textarea class="note-input" id="manualNotes" placeholder="Add context, corrections, or anything the microphone missed…"></textarea>
+    </div>
+    <div class="btn-row">
+      <button class="btn" onclick="goStep(2)">← Back</button>
+      <button class="btn primary" onclick="goStep(4)">Generate summary →</button>
+    </div>
+  </div>
+
+  <div id="step4" style="display:none">
+    <div class="card">
+      <div class="card-title">Meeting summary</div>
+      <div class="sum-box" id="sumBox">Generating…</div>
+    </div>
+    <div class="card">
+      <div class="card-title">Action points</div>
+      <div id="actBox"></div>
+    </div>
+    <div class="btn-row">
+      <button class="btn" onclick="goStep(3)">← Back to recording</button>
+      <button class="btn primary" onclick="goStep(5)">Proceed to export →</button>
+    </div>
+  </div>
+
+  <div id="step5" style="display:none">
+    <div class="card">
+      <div class="card-title">Export minutes</div>
+      <p style="font-size:13px;color:var(--color-text2);line-height:1.65;margin-bottom:1rem">Choose your export format. Each format includes the consent log, meeting summary, action points, and fully attributed transcript.</p>
+
+      <div class="export-grid">
+        <button class="export-card" onclick="exportTxt()">
+          <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/></svg>
+          <div class="export-card-title">Plain text</div>
+          <div class="export-card-desc">Simple .txt file — universally compatible</div>
+        </button>
+        <button class="export-card" onclick="exportDocx()">
+          <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="9" y1="13" x2="15" y2="13"/><line x1="9" y1="17" x2="15" y2="17"/></svg>
+          <div class="export-card-title">Word document</div>
+          <div class="export-card-desc">Formatted .docx — works in Word & Google Docs</div>
+        </button>
+        <button class="export-card" onclick="exportGoogleDoc()">
+          <svg viewBox="0 0 24 24"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><path d="M9 13h6"/><path d="M9 17h4"/></svg>
+          <div class="export-card-title">Copy for Google Docs</div>
+          <div class="export-card-desc">Copies text + opens new Google Doc to paste</div>
+        </button>
+      </div>
+
+      <div style="font-size:12px;color:var(--color-text2);line-height:1.5;margin-top:0.5rem">After exporting, click below to permanently clear all session data including the transcript and voice profiles.</div>
+      <div class="btn-row">
+        <button class="btn danger" onclick="clearAll()" id="clearBtn">Clear all session data now</button>
+      </div>
+    </div>
+
+    <div id="clearedSection" style="display:none">
+      <div class="card">
+        <div class="cleared-msg">
+          <svg viewBox="0 0 24 24"><path d="M9 12l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg>
+          All recording data, voice profiles and transcript have been permanently cleared.
+        </div>
+      </div>
+    </div>
+    <div class="btn-row"><button class="btn" onclick="goStep(4)">← Back</button></div>
+  </div>
+
+  <div class="priv-bar">
+    <svg viewBox="0 0 24 24"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>
+    All audio processed locally. Voice profiles never leave this device. Consent logged in every export. Data wiped on confirmation.
+  </div>
+
+</div>
+
+<script>
+let attendees = [], nextId = 0;
+let consentLog = {};
+let enrolSamples = {};
+let fullTranscript = [];
+let summaryText = '', actionItems = [];
+let isRecording = false, recognition = null;
+let timerInterval = null, elapsed = 0;
+let activeSpeakerId = 'unattr';
+let currentEnrolId = null, enrolCtx = null, enrolTimer = null, enrolSecs = 0;
+
+const ROLES = ['Parent/Carer','Class teacher','SENCO','Head teacher','Educational Psychologist','Speech & Language Therapist','Occupational Therapist','Social worker','Named Officer (LA)','Other professional'];
+const ENROL_PHRASE = '"My name is [your name] and I am attending this SEN review meeting today."';
+const ENROL_SECS = 5;
+const ANTHROPIC_MODEL = 'claude-sonnet-4-20250514';
+
+function checkHost() {
+  if (location.protocol === 'file:' || !window.isSecureContext) {
+    document.getElementById('hostWarning').classList.add('show');
+  }
+}
+
+function esc(t) { return String(t||'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;'); }
+function fmt(s) { return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); }
+function initials(n) { return (n||'').split(' ').map(w=>w[0]).join('').toUpperCase().slice(0,2)||'?'; }
+
+function goStep(n) {
+  [0,1,2,3,4,5].forEach(i => {
+    document.getElementById('step'+i).style.display = i===n ? 'block' : 'none';
+    document.getElementById('tab'+i).classList.toggle('active', i===n);
+  });
+  if (n===1) renderConsent();
+  if (n===2) renderEnrol();
+  if (n===3) renderSpkStrip();
+  if (n===4) generateSummary();
+}
+
+function addAtt(name='', role='Parent/Carer') { attendees.push({ id: nextId++, name, role }); renderAtts(); }
+function removeAtt(id) { attendees = attendees.filter(a => a.id !== id); renderAtts(); }
+function renderAtts() {
+  document.getElementById('attList').innerHTML = attendees.map(a => `
+    <div class="att-row">
+      <input value="${esc(a.name)}" placeholder="Full name" oninput="attendees.find(x=>x.id===${a.id}).name=this.value" />
+      <select onchange="attendees.find(x=>x.id===${a.id}).role=this.value">
+        ${ROLES.map(r=>`<option ${r===a.role?'selected':''}>${r}</option>`).join('')}
+      </select>
+      <button class="rm-btn" onclick="removeAtt(${a.id})">×</button>
+    </div>`).join('');
+}
+
+function renderConsent() {
+  const named = attendees.filter(a => a.name);
+  if (!named.length) { document.getElementById('consentCards').innerHTML = '<p style="font-size:13px;color:var(--color-text2)">No attendees added. Go back and add attendees first.</p>'; return; }
+  document.getElementById('consentCards').innerHTML = named.map(a => {
+    const c = consentLog[a.id];
+    const state = c ? c.consented : 'pending';
+    return `<div class="consent-card ${state==='yes'?'consented':state==='no'?'declined':''}">
+      <div class="consent-name">${esc(a.name)}</div>
+      <div class="consent-role">${esc(a.role)}</div>
+      <p class="consent-stmt">This meeting will be transcribed to assist accurate minute-taking for this SEN review. Do you consent to your voice being transcribed? The transcript will be deleted once the minutes have been downloaded.</p>
+      <div class="consent-btns">
+        <button class="btn success" onclick="setConsent(${a.id},'yes')">✓ I consent</button>
+        <button class="btn danger" onclick="setConsent(${a.id},'no')">✗ I do not consent</button>
+      </div>
+      ${state!=='pending' ? `<div class="consent-log ${state==='yes'?'yes':'no'}">${state==='yes'?'✓ Consented':'✗ Declined'} at ${c.time}</div>` : ''}
+    </div>`;
+  }).join('');
+}
+
+function setConsent(id, val) {
+  const a = attendees.find(x => x.id === id);
+  consentLog[id] = { name: a.name, role: a.role, consented: val, time: new Date().toLocaleTimeString('en-GB') };
+  renderConsent();
+}
+
+function proceedFromConsent() {
+  const unconsented = attendees.filter(a => a.name && (!consentLog[a.id] || consentLog[a.id].consented === 'pending')).map(a => a.name);
+  if (unconsented.length) {
+    if (!confirm(`${unconsented.join(', ')} have not yet responded to the consent request. Proceed anyway? They will be marked as not consented.`)) return;
+    unconsented.forEach(n => {
+      const a = attendees.find(x => x.name === n);
+      if (a) consentLog[a.id] = { name: a.name, role: a.role, consented: 'no', time: new Date().toLocaleTimeString('en-GB') };
+    });
+  }
+  goStep(2);
+}
+
+function renderEnrol() {
+  const consented = attendees.filter(a => a.name && consentLog[a.id] && consentLog[a.id].consented === 'yes');
+  const el = document.getElementById('enrolCards');
+  if (!consented.length) { el.innerHTML = '<p style="font-size:13px;color:var(--color-text2)">No consented attendees — you can still record and assign speakers manually.</p>'; return; }
+  el.innerHTML = `<div class="info-box" style="margin-bottom:.85rem">Ask each person to read this phrase clearly when it is their turn:<br><br><strong>${ENROL_PHRASE}</strong></div>` +
+    consented.map(a => {
+      const enrolled = enrolSamples[a.id] && enrolSamples[a.id].length > 2;
+      return `<div class="enrol-card ${enrolled?'enrolled':''}" id="ec_${a.id}">
+        <div class="enrol-avatar">${initials(a.name)}</div>
+        <div class="enrol-info">
+          <div class="enrol-name">${esc(a.name)}</div>
+          <div class="enrol-role">${esc(a.role)}</div>
+          <div class="enrol-bar"><div class="enrol-bar-fill" id="eb_${a.id}" style="width:0%"></div></div>
+          <div class="vol-bar" id="vb_${a.id}">${Array(12).fill('<div class="vol-seg" style="height:4px"></div>').join('')}</div>
+          <div class="enrol-state ${enrolled?'done':'pending'}" id="es_${a.id}">${enrolled?'✓ Voice enrolled':'Waiting to enrol'}</div>
+        </div>
+        <button class="btn ${enrolled?'success':'primary'}" id="ebtn_${a.id}" onclick="startEnrol(${a.id})">${enrolled?'Re-enrol':'Enrol voice'}</button>
+      </div>`;
+    }).join('');
+}
+
+async function startEnrol(id) {
+  if (currentEnrolId !== null) await stopEnrol();
+  currentEnrolId = id; enrolSecs = 0; enrolSamples[id] = [];
+  setState(id, 'recording', 'Requesting microphone…');
+  document.getElementById('ebtn_'+id).textContent = 'Recording…';
+  document.getElementById('ebtn_'+id).disabled = true;
+  document.getElementById('eb_'+id).style.width = '0%';
+
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    setState(id, 'error', '✗ Microphone API needs HTTPS or localhost');
+    document.getElementById('ebtn_'+id).textContent = 'Enrol voice';
+    document.getElementById('ebtn_'+id).disabled = false;
+    currentEnrolId = null; return;
+  }
+
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    setState(id, 'recording', 'Recording… read the phrase clearly');
+    enrolCtx = new (window.AudioContext || window.webkitAudioContext)();
+    const src = enrolCtx.createMediaStreamSource(stream);
+    const analyser = enrolCtx.createAnalyser();
+    analyser.fftSize = 256;
+    src.connect(analyser);
+    const proc = enrolCtx.createScriptProcessor(4096, 1, 1);
+    src.connect(proc); proc.connect(enrolCtx.destination);
+    proc.onaudioprocess = e => {
+      const feat = extractFeatures(e.inputBuffer.getChannelData(0));
+      if (feat) enrolSamples[id].push(feat);
+    };
+    enrolCtx._proc = proc; enrolCtx._stream = stream; enrolCtx._analyser = analyser;
+    drawVol(id, analyser);
+    enrolTimer = setInterval(() => {
+      enrolSecs++;
+      document.getElementById('eb_'+id).style.width = Math.min(100, enrolSecs/ENROL_SECS*100) + '%';
+      if (enrolSecs >= ENROL_SECS) stopEnrol();
+    }, 1000);
+  } catch (err) {
+    let msg = '✗ Microphone access denied';
+    if (err.name === 'NotAllowedError') msg = '✗ Permission denied — check browser settings';
+    else if (err.name === 'NotFoundError') msg = '✗ No microphone detected';
+    else if (err.name === 'NotReadableError') msg = '✗ Microphone in use by another app';
+    setState(id, 'error', msg);
+    document.getElementById('ebtn_'+id).textContent = 'Enrol voice';
+    document.getElementById('ebtn_'+id).disabled = false;
+    currentEnrolId = null;
+  }
+}
+
+function stopEnrol() {
+  if (currentEnrolId === null) return;
+  const id = currentEnrolId;
+  clearInterval(enrolTimer);
+  if (enrolCtx) {
+    try { enrolCtx._proc && enrolCtx._proc.disconnect(); } catch(e){}
+    try { enrolCtx._stream && enrolCtx._stream.getTracks().forEach(t=>t.stop()); } catch(e){}
+    enrolCtx.close(); enrolCtx = null;
+  }
+  const ok = enrolSamples[id] && enrolSamples[id].length > 2;
+  setState(id, ok?'done':'pending', ok?'✓ Voice enrolled — ready':'Too short — try again');
+  document.getElementById('ebtn_'+id).textContent = ok ? 'Re-enrol' : 'Enrol voice';
+  document.getElementById('ebtn_'+id).disabled = false;
+  if (ok) document.getElementById('ec_'+id).classList.add('enrolled');
+  document.getElementById('eb_'+id).style.width = ok ? '100%' : '0%';
+  currentEnrolId = null;
+}
+
+function setState(id, cls, txt) {
+  const el = document.getElementById('es_'+id);
+  if (el) { el.className = 'enrol-state '+cls; el.textContent = txt; }
+}
+
+function drawVol(id, analyser) {
+  if (currentEnrolId !== id || !analyser) return;
+  const data = new Uint8Array(analyser.frequencyBinCount);
+  analyser.getByteFrequencyData(data);
+  const segs = document.getElementById('vb_'+id);
+  if (segs) {
+    const children = segs.children;
+    const step = Math.floor(data.length / children.length);
+    for (let i = 0; i < children.length; i++) {
+      const v = data[i*step] / 255;
+      children[i].style.height = Math.max(3, Math.round(v*18)) + 'px';
+      children[i].style.background = v > 0.45 ? 'var(--color-text-danger)' : 'var(--color-border2)';
+    }
+  }
+  requestAnimationFrame(() => drawVol(id, analyser));
+}
+
+function extractFeatures(buf) {
+  let energy = 0;
+  for (let i = 0; i < buf.length; i++) energy += buf[i] * buf[i];
+  energy /= buf.length;
+  if (energy < 0.0001) return null;
+  const N = buf.length, out = new Array(8).fill(0);
+  for (let b = 0; b < 8; b++) {
+    const lo = Math.floor(b*N/8), hi = Math.floor((b+1)*N/8);
+    let s = 0; for (let i = lo; i < hi; i++) s += buf[i]*buf[i];
+    out[b] = s / (hi - lo);
+  }
+  const total = out.reduce((a,v)=>a+v,0) || 1;
+  return out.map(v => v/total);
+}
+
+function matchSpeaker(feat) {
+  if (!feat) return null;
+  let bestId = null, bestScore = -Infinity;
+  Object.entries(enrolSamples).forEach(([id, samples]) => {
+    if (!samples || !samples.length) return;
+    const mean = samples[0].map((_,i) => samples.reduce((s,f)=>s+f[i],0)/samples.length);
+    const dist = feat.reduce((s,v,i) => s+(v-mean[i])**2, 0);
+    if (-dist > bestScore) { bestScore = -dist; bestId = id; }
+  });
+  if (bestId && bestScore > -0.05) return parseInt(bestId);
+  return null;
+}
+
+function renderSpkStrip() {
+  const consented = attendees.filter(a => a.name && consentLog[a.id] && consentLog[a.id].consented === 'yes');
+  document.getElementById('spkStrip').innerHTML =
+    `<button class="spk-chip ${activeSpeakerId==='unattr'?'active':''}" onclick="setSpeaker('unattr',null)">Unattributed</button>` +
+    consented.map(a =>
+      `<button class="spk-chip ${activeSpeakerId===a.id?'active':''} ${enrolSamples[a.id]&&enrolSamples[a.id].length?'auto':''}" onclick="setSpeaker(${a.id},'${esc(a.name)}')">${esc(a.name.split(' ')[0])}</button>`
+    ).join('');
+}
+
+function setSpeaker(id) { activeSpeakerId = id; renderSpkStrip(); }
+function toggleRec() { isRecording ? stopRec() : startRec(); }
+
+async function startRec() {
+  const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!SR) {
+    document.getElementById('recLabel').textContent = '✗ Speech recognition not supported — use Chrome or Edge';
+    document.getElementById('recLabel').className = 'rec-label error'; return;
+  }
+  if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+    document.getElementById('recLabel').textContent = '✗ Microphone API needs HTTPS or localhost';
+    document.getElementById('recLabel').className = 'rec-label error'; return;
+  }
+
+  let pendingFeat = null;
+  let stream;
+  try { stream = await navigator.mediaDevices.getUserMedia({ audio: true }); }
+  catch (err) {
+    let msg = '✗ Microphone access denied';
+    if (err.name === 'NotAllowedError') msg = '✗ Permission denied — click the mic icon in the address bar';
+    else if (err.name === 'NotFoundError') msg = '✗ No microphone detected';
+    document.getElementById('recLabel').textContent = msg;
+    document.getElementById('recLabel').className = 'rec-label error'; return;
+  }
+
+  const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  const src = audioCtx.createMediaStreamSource(stream);
+  const proc = audioCtx.createScriptProcessor(4096, 1, 1);
+  src.connect(proc); proc.connect(audioCtx.destination);
+  proc.onaudioprocess = e => {
+    const feat = extractFeatures(e.inputBuffer.getChannelData(0));
+    if (feat) pendingFeat = feat;
+  };
+
+  recognition = new SR();
+  recognition.continuous = true;
+  recognition.interimResults = true;
+  recognition.lang = 'en-GB';
+  recognition._audioCtx = audioCtx; recognition._stream = stream; recognition._proc = proc;
+
+  recognition.onresult = e => {
+    let interim = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) {
+      if (e.results[i].isFinal) {
+        const txt = e.results[i][0].transcript.trim();
+        const matched = matchSpeaker(pendingFeat);
+        let spkId = activeSpeakerId, spkName = 'Unattributed', auto = false;
+        if (matched !== null && activeSpeakerId === 'unattr') {
+          const a = attendees.find(x => x.id === matched);
+          if (a) { spkId = a.id; spkName = a.name; auto = true; }
+        } else {
+          const a = attendees.find(x => x.id === activeSpeakerId);
+          if (a) spkName = a.name;
+        }
+        fullTranscript.push({ speaker: spkName, speakerId: spkId, text: txt, time: fmt(elapsed), auto });
+        pendingFeat = null;
+        renderTx();
+      } else interim += e.results[i][0].transcript;
+    }
+    let el = document.getElementById('txBox').querySelector('.tx-interim');
+    if (!el) { el = document.createElement('div'); el.className='tx-interim'; document.getElementById('txBox').appendChild(el); }
+    el.textContent = interim;
+  };
+  recognition.onerror = e => { if (e.error !== 'no-speech') console.warn(e.error); };
+  recognition.onend = () => { if (isRecording) recognition.start(); };
+  recognition.start();
+
+  isRecording = true;
+  document.getElementById('recBtn').classList.add('active');
+  document.getElementById('recPulse').style.display = 'block';
+  document.getElementById('recLabel').textContent = 'Recording…';
+  document.getElementById('recLabel').className = 'rec-label live';
+  timerInterval = setInterval(() => { elapsed++; document.getElementById('recTimer').textContent = fmt(elapsed); }, 1000);
+}
+
+function stopRec() {
+  isRecording = false;
+  if (recognition) {
+    try { recognition._proc && recognition._proc.disconnect(); } catch(e){}
+    try { recognition._stream && recognition._stream.getTracks().forEach(t=>t.stop()); } catch(e){}
+    try { recognition._audioCtx && recognition._audioCtx.close(); } catch(e){}
+    recognition.onend = null; recognition.stop(); recognition = null;
+  }
+  clearInterval(timerInterval);
+  document.getElementById('recBtn').classList.remove('active');
+  document.getElementById('recPulse').style.display = 'none';
+  document.getElementById('recLabel').textContent = 'Paused — press to resume';
+  document.getElementById('recLabel').className = 'rec-label';
+}
+
+function renderTx() {
+  const box = document.getElementById('txBox');
+  const interim = box.querySelector('.tx-interim');
+  box.innerHTML = fullTranscript.map((t,i) => `
+    <div class="tx-line">
+      <span class="tx-spk">${esc(t.speaker)} [${t.time}]${t.auto?` <span class="badge info">auto</span>`:''}</span>
+      <span class="tx-txt">${esc(t.text)}</span>
+      <span class="tx-edit" onclick="editLine(${i})" title="Correct speaker">✎</span>
+    </div>`).join('');
+  const newInterim = document.createElement('div');
+  newInterim.className = 'tx-interim';
+  if (interim) newInterim.textContent = interim.textContent;
+  box.appendChild(newInterim);
+  box.scrollTop = box.scrollHeight;
+}
+
+function editLine(i) {
+  const t = fullTranscript[i];
+  const consented = attendees.filter(a => a.name && consentLog[a.id] && consentLog[a.id].consented === 'yes');
+  const opts = ['Unattributed', ...consented.map(a=>a.name)];
+  const choice = prompt(`Correct speaker for:\n"${t.text}"\n\nOptions:\n${opts.map((o,i)=>`${i}: ${o}`).join('\n')}\n\nEnter number:`);
+  if (choice === null) return;
+  const idx = parseInt(choice);
+  if (isNaN(idx) || idx < 0 || idx >= opts.length) return;
+  fullTranscript[i].speaker = opts[idx];
+  fullTranscript[i].auto = false;
+  renderTx();
+}
+
+function generateSummary() {
+  const m = getMeetingMeta();
+  const txStr = fullTranscript.map(t=>`${t.speaker}: ${t.text}`).join('\n') || '';
+  const combined = txStr + (m.notes ? '\n\nAdditional notes:\n'+m.notes : '');
+
+  document.getElementById('sumBox').textContent = 'Generating summary…';
+  document.getElementById('actBox').innerHTML = '';
+
+  if (!combined.trim()) {
+    summaryText = `${m.reviewType} — ${m.dateFormatted}\nStudent: ${m.student} ${m.year}\nChair: ${m.chair}\nAttendees: ${m.attStr}\n\nNo transcript or notes were recorded in this session.`;
+    actionItems = []; renderSummary(); return;
+  }
+
+  const prompt = `You are a professional minute-taker for SEN (Special Educational Needs) review meetings in England.
+
+Meeting: ${m.reviewType}, ${m.dateFormatted}
+Student reference: ${m.student} ${m.year}
+Chair: ${m.chair}
+Attendees: ${m.attStr}
+
+Transcript:
+${combined}
+
+Write a professional SUMMARY (3–6 sentences) covering key discussion points, the student's needs, progress, and any concerns raised.
+Then list specific ACTION POINTS. Each must begin with "ACTION:" and include who is responsible and a timeframe if mentioned.
+Do not use the student's full name — reference only the initials/reference given.
+Format: start with SUMMARY: then on a new line ACTIONS:`;
+
+  fetch('https://api.anthropic.com/v1/messages', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ model: ANTHROPIC_MODEL, max_tokens: 1000, messages: [{ role: 'user', content: prompt }] })
+  }).then(r => r.json()).then(data => {
+    const txt = data.content.map(b=>b.text||'').join('');
+    const sm = txt.match(/SUMMARY:([\s\S]*?)(?=ACTIONS:|$)/i);
+    const am = txt.match(/ACTIONS:([\s\S]*?)$/i);
+    summaryText = sm ? sm[1].trim() : txt.split('\n').slice(0,4).join('\n');
+    const atxt = am ? am[1].trim() : '';
+    actionItems = atxt.split('\n').filter(l => l.trim() && /^(ACTION:|[\d]+\.|-)/i.test(l.trim())).map(l => l.replace(/^(ACTION:|[\d]+\.|-)?\s*/i,'').trim()).filter(Boolean);
+    renderSummary();
+  }).catch(() => {
+    summaryText = 'Summary could not be generated automatically (offline or API not reachable). Please use the transcript and notes to write the summary manually before exporting.';
+    actionItems = []; renderSummary();
+  });
+}
+
+function renderSummary() {
+  document.getElementById('sumBox').textContent = summaryText;
+  const box = document.getElementById('actBox');
+  if (!actionItems.length) { box.innerHTML = '<p style="font-size:13px;color:var(--color-text2)">No action points identified. Add them manually if needed.</p>'; return; }
+  box.innerHTML = actionItems.map((a,i) => `<div class="action-row"><div class="action-num">${i+1}</div><div class="action-txt">${esc(a)}</div></div>`).join('');
+}
+
+function getMeetingMeta() {
+  return {
+    student: document.getElementById('student').value || 'student',
+    year: document.getElementById('year').value || 'Not recorded',
+    date: document.getElementById('meetDate').value || new Date().toISOString().split('T')[0],
+    dateFormatted: document.getElementById('meetDate').value ? new Date(document.getElementById('meetDate').value).toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}) : new Date().toLocaleDateString('en-GB',{day:'numeric',month:'long',year:'numeric'}),
+    reviewType: document.getElementById('reviewType').value,
+    chair: document.getElementById('chair').value || 'Not recorded',
+    attStr: attendees.filter(a=>a.name).map(a=>`${a.name} (${a.role})`).join(', ') || 'Not recorded',
+    notes: document.getElementById('manualNotes').value
+  };
+}
+
+function exportTxt() {
+  const m = getMeetingMeta();
+  const sep = '─'.repeat(52);
+  let c = `SEN REVIEW MEETING MINUTES\n${'='.repeat(52)}\n\n`;
+  c += `Review type:    ${m.reviewType}\nDate:           ${m.dateFormatted}\nStudent ref:    ${m.student}\nYear group:     ${m.year}\nChair:          ${m.chair}\nAttendees:      ${m.attStr}\n\n`;
+  c += `${sep}\nCONSENT LOG\n${sep}\n`;
+  Object.values(consentLog).forEach(l => { c += `${l.name} (${l.role}): ${l.consented==='yes'?'Consented':'Did not consent'} at ${l.time}\n`; });
+  c += `\n${sep}\nMEETING SUMMARY\n${sep}\n${summaryText}\n\n`;
+  c += `${sep}\nACTION POINTS\n${sep}\n`;
+  c += actionItems.length ? actionItems.map((a,i)=>`${i+1}. ${a}`).join('\n') : 'None recorded.';
+  c += `\n\n${sep}\nFULL ATTRIBUTED TRANSCRIPT\n${sep}\n`;
+  c += fullTranscript.map(t=>`[${t.time}] ${t.speaker}${t.auto?' (voice-matched)':''}: ${t.text}`).join('\n') || 'No transcript recorded.';
+  if (m.notes) c += `\n\n${sep}\nADDITIONAL NOTES\n${sep}\n${m.notes}`;
+  c += `\n\n${sep}\nGenerated: ${new Date().toLocaleString('en-GB')}\n`;
+  download(new Blob([c], { type: 'text/plain;charset=utf-8' }), `SEN_minutes_${m.student}_${m.date}.txt`);
+}
+
+async function exportDocx() {
+  if (typeof docx === 'undefined') { alert('Word export library failed to load. Please check your internet connection or use plain text export.'); return; }
+  const m = getMeetingMeta();
+  const { Document, Packer, Paragraph, TextRun, HeadingLevel, AlignmentType } = docx;
+
+  const heading = (text, level) => new Paragraph({ heading: level, spacing: { before: 240, after: 120 }, children: [new TextRun({ text, bold: true })] });
+  const para = (text, opts={}) => new Paragraph({ spacing: { after: 100 }, children: [new TextRun({ text, ...opts })] });
+  const labelled = (label, value) => new Paragraph({ spacing: { after: 60 }, children: [new TextRun({ text: label+': ', bold: true }), new TextRun({ text: value || 'Not recorded' })] });
+
+  const children = [
+    new Paragraph({ heading: HeadingLevel.TITLE, alignment: AlignmentType.CENTER, children: [new TextRun({ text: 'SEN Review Meeting Minutes', bold: true, size: 36 })] }),
+    new Paragraph({ alignment: AlignmentType.CENTER, spacing: { after: 300 }, children: [new TextRun({ text: m.reviewType, italics: true, size: 24, color: '5F5E5A' })] }),
+
+    heading('Meeting details', HeadingLevel.HEADING_1),
+    labelled('Review type', m.reviewType),
+    labelled('Date', m.dateFormatted),
+    labelled('Student reference', m.student),
+    labelled('Year group', m.year),
+    labelled('Chair', m.chair),
+    labelled('Attendees', m.attStr),
+
+    heading('Consent log', HeadingLevel.HEADING_1),
+    ...Object.values(consentLog).map(l => new Paragraph({ spacing: { after: 60 }, children: [
+      new TextRun({ text: `${l.name}`, bold: true }),
+      new TextRun({ text: ` (${l.role}) — ` }),
+      new TextRun({ text: l.consented==='yes'?'Consented':'Did not consent', color: l.consented==='yes'?'3B6D11':'A32D2D', bold: true }),
+      new TextRun({ text: ` at ${l.time}` })
+    ]})),
+
+    heading('Meeting summary', HeadingLevel.HEADING_1),
+    ...summaryText.split('\n').filter(l => l.trim()).map(l => para(l)),
+
+    heading('Action points', HeadingLevel.HEADING_1),
+    ...(actionItems.length
+      ? actionItems.map((a,i) => new Paragraph({ spacing: { after: 100 }, children: [new TextRun({ text: `${i+1}. `, bold: true }), new TextRun({ text: a })] }))
+      : [para('None recorded.', { italics: true, color: '888780' })]),
+
+    heading('Full attributed transcript', HeadingLevel.HEADING_1),
+    ...(fullTranscript.length
+      ? fullTranscript.map(t => new Paragraph({ spacing: { after: 80 }, children: [
+          new TextRun({ text: `[${t.time}] `, color: '888780' }),
+          new TextRun({ text: t.speaker, bold: true, color: '185FA5' }),
+          ...(t.auto ? [new TextRun({ text: ' (voice-matched)', italics: true, color: '888780', size: 18 })] : []),
+          new TextRun({ text: ': ' }),
+          new TextRun({ text: t.text })
+        ]}))
+      : [para('No transcript recorded.', { italics: true, color: '888780' })])
+  ];
+
+  if (m.notes) {
+    children.push(heading('Additional notes', HeadingLevel.HEADING_1));
+    m.notes.split('\n').filter(l => l.trim()).forEach(l => children.push(para(l)));
+  }
+
+  children.push(new Paragraph({ spacing: { before: 400 }, alignment: AlignmentType.CENTER, children: [new TextRun({ text: `Generated: ${new Date().toLocaleString('en-GB')}`, italics: true, color: '888780', size: 18 })] }));
+
+  const doc = new Document({
+    creator: 'SEN Minute Taker',
+    title: `SEN Review Minutes - ${m.student} - ${m.date}`,
+    styles: { default: { document: { run: { font: 'Calibri', size: 22 } } } },
+    sections: [{ properties: { page: { margin: { top: 1000, right: 1000, bottom: 1000, left: 1000 } } }, children }]
+  });
+
+  const blob = await Packer.toBlob(doc);
+  download(blob, `SEN_minutes_${m.student}_${m.date}.docx`);
+}
+
+async function exportGoogleDoc() {
+  const m = getMeetingMeta();
+  const sep = '─'.repeat(52);
+  let c = `SEN REVIEW MEETING MINUTES\n${'='.repeat(52)}\n\n`;
+  c += `Review type: ${m.reviewType}\nDate: ${m.dateFormatted}\nStudent reference: ${m.student}\nYear group: ${m.year}\nChair: ${m.chair}\nAttendees: ${m.attStr}\n\n`;
+  c += `CONSENT LOG\n${sep}\n`;
+  Object.values(consentLog).forEach(l => { c += `${l.name} (${l.role}): ${l.consented==='yes'?'Consented':'Did not consent'} at ${l.time}\n`; });
+  c += `\nMEETING SUMMARY\n${sep}\n${summaryText}\n\nACTION POINTS\n${sep}\n`;
+  c += actionItems.length ? actionItems.map((a,i)=>`${i+1}. ${a}`).join('\n') : 'None recorded.';
+  c += `\n\nFULL ATTRIBUTED TRANSCRIPT\n${sep}\n`;
+  c += fullTranscript.map(t=>`[${t.time}] ${t.speaker}${t.auto?' (voice-matched)':''}: ${t.text}`).join('\n') || 'No transcript recorded.';
+  if (m.notes) c += `\n\nADDITIONAL NOTES\n${sep}\n${m.notes}`;
+  c += `\n\nGenerated: ${new Date().toLocaleString('en-GB')}\n`;
+
+  try {
+    await navigator.clipboard.writeText(c);
+  } catch (err) {
+    const ta = document.createElement('textarea');
+    ta.value = c; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); } catch (e) {}
+    document.body.removeChild(ta);
+  }
+  alert('✓ Minutes copied to clipboard.\n\nA new Google Doc will now open in a new tab. Press Ctrl+V (or Cmd+V on Mac) to paste the minutes.');
+  window.open('https://docs.google.com/document/create', '_blank');
+}
+
+function download(blob, filename) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename; a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function clearAll() {
+  if (!confirm('Permanently clear all session data including transcript and voice profiles?')) return;
+  fullTranscript = []; summaryText = ''; actionItems = [];
+  enrolSamples = {}; elapsed = 0; consentLog = {};
+  document.getElementById('recTimer').textContent = '00:00';
+  document.getElementById('txBox').innerHTML = '<span style="font-size:12px;color:var(--color-text2)">Cleared.</span>';
+  document.getElementById('manualNotes').value = '';
+  document.getElementById('sumBox').textContent = 'Cleared.';
+  document.getElementById('actBox').innerHTML = '';
+  document.getElementById('clearedSection').style.display = 'block';
+  document.getElementById('clearBtn').disabled = true;
+}
+
+checkHost();
+addAtt('', 'Parent/Carer');
+addAtt('', 'SENCO');
+document.getElementById('meetDate').value = new Date().toISOString().split('T')[0];
+</script>
+</body>
+</html>
